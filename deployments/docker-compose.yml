@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  securelog-watcher:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: securelog-watcher
+    ports:
+      - "8080:8080"
+    volumes:
+      # Configuration
+      - ./configs:/app/configs:ro
+      
+      # Base de données persistante
+      - ./data:/app/data
+      
+      # Logs à surveiller (exemple)
+      - /var/log:/app/logs:ro
+      
+      # Ou des logs d'application spécifiques
+      # - ./app-logs:/app/app-logs:ro
+    environment:
+      - TZ=UTC
+    restart: unless-stopped
+    networks:
+      - monitoring
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optionnel : Interface web simple avec Nginx
+  dashboard:
+    image: nginx:alpine
+    container_name: securelog-dashboard
+    ports:
+      - "80:80"
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+    depends_on:
+      - securelog-watcher
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  # Optionnel : Générateur de logs pour les tests
+  log-generator:
+    image: alpine:latest
+    container_name: log-generator
+    volumes:
+      - ./test-logs:/logs
+    command: >
+      sh -c "
+        while true; do
+          echo '[INFO] Normal log entry at $(date)' >> /logs/app.log;
+          sleep 5;
+          
+          # Simuler une fuite de secret (AWS key)
+          if [ $$(( RANDOM % 20 )) -eq 0 ]; then
+            echo '[ERROR] AWS_ACCESS_KEY=AKIAIOSFODNN7EXAMPLE detected' >> /logs/app.log;
+          fi;
+          
+          # Simuler un JWT token
+          if [ $$(( RANDOM % 30 )) -eq 0 ]; then
+            echo '[WARN] JWT token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U' >> /logs/app.log;
+          fi;
+          
+          sleep 10;
+        done
+      "
+    networks:
+      - monitoring
+    profiles:
+      - testing
+
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  data:
+    driver: local

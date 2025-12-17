@@ -1,0 +1,21 @@
+# Binaries
+*.exe
+*.out
+*.bin
+
+# Go
+/vendor/
+go.sum
+
+# Database
+*.db
+
+# Logs
+*.log
+
+# Env
+.env
+
+# IDE
+.idea/
+.vscode/

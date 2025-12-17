@@ -1,0 +1,40 @@
+# SecureLogWatcher Configuration
+
+server:
+  address: ":8081"
+  port: 8081
+
+watcher:
+  # Chemins des fichiers à surveiller (support wildcards)
+  paths:
+       - "/home/asus_ubunto/secure-log-watcher/logs/*.log"
+
+    # Ajouter vos propres chemins ici
+
+database:
+  # Base SQLite pour stocker les alertes
+  path: "./data/alerts.db"
+
+slack:
+  # Activer les notifications Slack
+  enabled: false
+  
+  # Webhook URL de Slack (créer dans Slack App Settings)
+  webhook_url: "https://hooks.slack.com/services/YOUR/WEBHOOK/URL"
+  
+  # Canal de destination
+  channel: "#security-alerts"
+
+scanner:
+  # Seuil d'entropie pour la détection de strings aléatoires
+  # Plus le seuil est bas, plus il y aura de détections
+  entropy_threshold: 4.5
+  
+  # Longueur minimale pour les strings à analyser
+  min_length: 20
+
+# Exemples de patterns personnalisés (à implémenter si besoin)
+# custom_patterns:
+#   - name: "Custom API Key"
+#     regex: "myapp_key_[a-zA-Z0-9]{32}"
+#     severity: "HIGH"
